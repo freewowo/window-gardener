@@ -42,6 +42,14 @@ BASES = {
     "raccoon_swat": 8600, "raccoon_pounce": 8700, "raccoon_reach": 8800, "raccoon_jump": 8900,
     "raccoon_stalk": 9000, "raccoon_tailcan": 9400, "raccoon_pee": 9500,
     "raccoon_swing": 9600, "raccoon_flung": 9700,
+    # 小老虎皮肤（11000 段），无草帽无毛衣，帧宽按猫头宽归一
+    "tiger_idle": 11000, "tiger_crawl": 11100, "tiger_climb": 11200, "tiger_tend": 11300,
+    "tiger_water": 11400, "tiger_drop": 11500, "tiger_dangle": 11600, "tiger_hold": 11700,
+    "tiger_fall": 11800, "tiger_rest": 11900, "tiger_wall": 12000, "tiger_sleep": 12100,
+    "tiger_pet1": 12200, "tiger_pet2": 12300, "tiger_ledge": 12400, "tiger_leap": 12500,
+    "tiger_swat": 12600, "tiger_pounce": 12700, "tiger_reach": 12800, "tiger_jump": 12900,
+    "tiger_stalk": 13000, "tiger_tailcan": 13400, "tiger_pee": 13500,
+    "tiger_swing": 13600, "tiger_flung": 13700,
 }
 
 def natural(fn):

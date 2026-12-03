@@ -94,11 +94,17 @@ static const int kRaccoonBases[kActionCount] = {
        0, 8000, 8100, 8200, 8300, 8400, 8500, 8600, 8700, 8800,
     8900, 9000, 9400, 9500, 9600, 9700
 };
-// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊。
+// 小老虎皮肤的资源段（11000 起，避开猫 / 植物 / 蝴蝶 / 柴犬 / 浣熊各段）
+static const int kTigerBases[kActionCount] = {
+    11000, 11100, 11200, 11300, 11400, 11500, 11600, 11700, 11800, 11900,
+       0, 12000, 12100, 12200, 12300, 12400, 12500, 12600, 12700, 12800,
+    12900, 13000, 13400, 13500, 13600, 13700
+};
+// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎。
 // 新增形象时只需加一张 base 表、一项名字、一个菜单命令，其它逻辑全部表驱动。
-static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases };
-static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon" };
-static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊" };
+static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases };
+static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger" };
+static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎" };
 static const int kSkinCount = sizeof(kSkinBases) / sizeof(kSkinBases[0]);
 enum { A_IDLE = 0, A_CRAWL, A_CLIMB, A_TEND, A_WATER, A_DROP, A_DANGLE, A_HOLD, A_FALL, A_REST, A_LAND,
        A_WALL, A_SLEEP, A_PET1, A_PET2, A_LEDGE, A_LEAP, A_SWAT, A_POUNCE, A_REACH, A_JUMP, A_STALK,
@@ -340,7 +346,7 @@ static ULONGLONG g_lastTargetCheck = 0;
 static bool  g_trayAdded = false;
 static const UINT WM_TRAYICON = WM_APP + 1;
 
-static const char* kAppVer = "1.3.0";   // 当前版本（托盘提示里显示）
+static const char* kAppVer = "1.4.0";   // 当前版本（托盘提示里显示）
 static void Utf8ToW(const std::string& s, WCHAR* out, int n);   // 定义在后面
 #if YD_ENABLE_AUTOUPDATE
 static void UpdSimulateReady();   // 调试用（Ctrl+Alt+7），定义在文件后面的"自动更新"一节
