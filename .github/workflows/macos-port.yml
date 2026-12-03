@@ -19,7 +19,8 @@ jobs:
           /tmp/yd_core_smoke
 
   macos-build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: 校验 Info.plist
