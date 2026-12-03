@@ -127,7 +127,11 @@ yd::Ledge FindLedge() {
             if (front != 0 && pid != front) continue;
             NSString* boundsText = info[(__bridge id)kCGWindowBounds];
             if (!boundsText) continue;
-            CGRect r = CGRectFromString(boundsText);
+            // CGWindowBounds 字符串是 "{{x, y}, {w, h}}"；NSRectFromString 解析后
+            // 数值仍是 CG 的左上原点坐标，这里只做类型搬运，不做 y 翻转。
+            NSRect nsBounds = NSRectFromString(boundsText);
+            CGRect r = CGRectMake(nsBounds.origin.x, nsBounds.origin.y,
+                                  nsBounds.size.width, nsBounds.size.height);
             if (r.size.width < 140 || r.size.height < 40) continue;
             if (!found || r.size.width * r.size.height > best.size.width * best.size.height) {
                 best = r;
@@ -253,6 +257,8 @@ void Cleanup() {
 @end
 
 int main(int argc, const char* argv[]) {
+    (void)argc;
+    (void)argv;
     @autoreleasepool {
         NSApplication* app = [NSApplication sharedApplication];
         [app setActivationPolicy:NSApplicationActivationPolicyAccessory];
