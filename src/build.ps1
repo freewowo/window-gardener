@@ -27,6 +27,10 @@ Copy-Item "$Repo\art\moves\climb" "$Build\assets\wall" -Recurse   # 贴墙攀爬
 foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','fall','rest','wall','sleep','pet1','pet2','ledge','leap','swat','pounce','reach','jump','stalk','tailcan','pee','swing','flung')) {
     Copy-Item "$Repo\art\dog\$m" "$Build\assets\dog_$m" -Recurse
 }
+# 浣熊皮肤：铺成 assets\raccoon_*，由 gen_rc.py 编到 7000 段
+foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','fall','rest','wall','sleep','pet1','pet2','ledge','leap','swat','pounce','reach','jump','stalk','tailcan','pee','swing','flung')) {
+    Copy-Item "$Repo\art\raccoon\$m" "$Build\assets\raccoon_$m" -Recurse
+}
 
 Push-Location $Build
 python "$PSScriptRoot\gen_rc.py" assets assets.rc

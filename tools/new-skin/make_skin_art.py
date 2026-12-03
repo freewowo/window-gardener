@@ -90,7 +90,7 @@ def resize(w, h, rows, nw, nh):
     return out
 
 
-def process(gen_dir, name, sheet_key, idx, cat_path, out_path):
+def process(gen_dir, name, sheet_key, idx, cat_path, out_path, width_ratio=1.0):
     cols, rows_n = GRID[name]
     cw, ch = 1024 // cols, 1024 // rows_n
     w, h, im = read_png(os.path.join(gen_dir, sheet_key + '.png'))
@@ -105,7 +105,8 @@ def process(gen_dir, name, sheet_key, idx, cat_path, out_path):
     if dw == 0 or target_w == 0:
         print('EMPTY', name, idx)
         return None
-    nw = target_w
+    # width_ratio<1 用于无帽形象：猫的 alpha 宽度是帽檐宽，无帽角色按此归一会偏大
+    nw = max(1, round(target_w * width_ratio))
     nh = max(1, round(dh * nw / dw))
     crop = resize(dw, dh, crop, nw, nh)
     write_png(out_path, nw, nh, crop)
@@ -118,6 +119,8 @@ def main():
     ap.add_argument('--gen', required=True, help='生成好的拼图目录')
     ap.add_argument('--root', default=ROOT, help='仓库根目录（默认由脚本位置推断）')
     ap.add_argument('--out', default=None, help='输出目录，默认 <root>/art/<skin>')
+    ap.add_argument('--width-ratio', type=float, default=1.0,
+                    help='按猫帧宽度归一的比例；无帽形象建议 0.7~0.75')
     args = ap.parse_args()
 
     gen_dir = os.path.abspath(args.gen)
@@ -138,7 +141,7 @@ def main():
                 global_i = i + 6 if name == 'wall' and sheet_key == 'wall2' else i
                 out = os.path.join(out_dir, 'f%02d.png' % (global_i + 1))
                 r = process(gen_dir, name, sheet_key, j,
-                            os.path.join(src, cats[global_i]), out)
+                            os.path.join(src, cats[global_i]), out, args.width_ratio)
                 print(name, global_i + 1, r)
 
 

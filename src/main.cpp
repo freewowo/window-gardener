@@ -88,6 +88,18 @@ static const int kDogBases[kActionCount] = {
        0, 5000, 5100, 5200, 5300, 5400, 5500, 5600, 5700, 5800,
     5900, 6000, 6400, 6500, 6600, 6700
 };
+// 浣熊皮肤的资源段（7000 起，避开猫 1000-3700 / 植物 2000 / 蝴蝶 3300 / 柴犬 4000-6700）
+static const int kRaccoonBases[kActionCount] = {
+    7000, 7100, 7200, 7300, 7400, 7500, 7600, 7700, 7800, 7900,
+       0, 8000, 8100, 8200, 8300, 8400, 8500, 8600, 8700, 8800,
+    8900, 9000, 9400, 9500, 9600, 9700
+};
+// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊。
+// 新增形象时只需加一张 base 表、一项名字、一个菜单命令，其它逻辑全部表驱动。
+static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases };
+static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon" };
+static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊" };
+static const int kSkinCount = sizeof(kSkinBases) / sizeof(kSkinBases[0]);
 enum { A_IDLE = 0, A_CRAWL, A_CLIMB, A_TEND, A_WATER, A_DROP, A_DANGLE, A_HOLD, A_FALL, A_REST, A_LAND,
        A_WALL, A_SLEEP, A_PET1, A_PET2, A_LEDGE, A_LEAP, A_SWAT, A_POUNCE, A_REACH, A_JUMP, A_STALK,
        A_TCAN, A_PEE, A_SWING, A_FLUNG };
@@ -162,7 +174,7 @@ static double QpcSec() {
 static double kCatMin = 0.85, kCatMax = 2.10;    // 小猫大小：连续滑块
 static double kPlantMin = 0.70, kPlantMax = 2.60; // 花朵（植物）大小：连续滑块（以前最大 1.70，用户嫌不够大）
 static double g_catMul = 1.25;                  // 默认就是原来"大"那一档
-static int    g_skin = 0;                       // 0 = 小黑猫，1 = 柴犬（托盘菜单切换，存 config.ini）
+static int    g_skin = 0;                       // 形象索引，见 kSkinBases/kSkinNames（托盘切换，存 config.ini）
 static double g_lawn = 0.55;                    // 草坪：草的浓密度 / 高度 0..1
 static double g_plantMul = 1.0;                 // 花朵大小（窗台上的花）
 
@@ -328,7 +340,7 @@ static ULONGLONG g_lastTargetCheck = 0;
 static bool  g_trayAdded = false;
 static const UINT WM_TRAYICON = WM_APP + 1;
 
-static const char* kAppVer = "1.2.0";   // 当前版本（托盘提示里显示）
+static const char* kAppVer = "1.3.0";   // 当前版本（托盘提示里显示）
 static void Utf8ToW(const std::string& s, WCHAR* out, int n);   // 定义在后面
 #if YD_ENABLE_AUTOUPDATE
 static void UpdSimulateReady();   // 调试用（Ctrl+Alt+7），定义在文件后面的"自动更新"一节
@@ -596,7 +608,8 @@ static void LoadActions() {
         a.def = kDefs[i];
         a.raw.clear();
         for (int f = 0; f < a.def.frames; ++f) {
-            int base = g_skin ? kDogBases[i] : a.def.baseId;
+            const int* bases = kSkinBases[g_skin];
+            int base = bases ? bases[i] : a.def.baseId;
             Bitmap b = DecodeResource(base + f + 1);
             if (b.w == 0) {
                 // 缺帧时用第一帧兜底，避免伸手就崩
@@ -866,7 +879,9 @@ static void LoadConfig() {
     // 形象：老配置没有这一项，默认仍是小猫
     WCHAR skin[32] = { 0 };
     GetPrivateProfileStringW(L"general", L"skin", L"cat", skin, 32, path);
-    g_skin = (lstrcmpiW(skin, L"dog") == 0) ? 1 : 0;
+    g_skin = 0;
+    for (int i = 0; i < kSkinCount; ++i)
+        if (lstrcmpiW(skin, kSkinNames[i]) == 0) { g_skin = i; break; }
     // cat 存的是千分比（1250 = 1.25×）；老配置里是 0/1/2 三档，统一迁移到新的默认"大"
     int cat = (int)GetPrivateProfileIntW(L"size", L"cat", 1250, path);
     if (cat >= 0 && cat <= 2) cat = 1250;
@@ -923,7 +938,7 @@ static void SaveConfig() {
     for (WCHAR* p = dir; *p; ++p) if (*p == L'\\') last = p;
     if (last) *last = 0;
     CreateDirectoryW(dir, nullptr);
-    WritePrivateProfileStringW(L"general", L"skin", g_skin ? L"dog" : L"cat", path);
+    WritePrivateProfileStringW(L"general", L"skin", kSkinNames[g_skin], path);
     WCHAR v[16];
     _snwprintf(v, 16, L"%d", (int)std::lround(g_catMul * 1000.0));
     WritePrivateProfileStringW(L"size", L"cat", v, path);
@@ -1383,9 +1398,9 @@ static const EyeDef kEyeStalk3[] = { { 123.0f, 97.5f, 18.5f, 21.0f, 14.8f, -0.28
 
 // 这一帧能不能画眼睛（能就返回眼睛个数 + 原始帧尺寸）
 static int EyeLayout(int state, int frame, const EyeDef** out, int* rawW, int* rawH) {
-    // 柴犬的眼睛是深色小圆眼 + 素材自带高光，不是猫那种大白眼白，
-    // 套猫的几何会把白圈画到脸上，所以柴犬皮肤直接不叠眼神。
-    if (g_skin) return 0;
+    // 非猫形象的眼睛是素材自带的深色眼 + 高光，套猫的眼白几何会画出白圈，
+    // 所以只有小猫皮肤才叠眼神。
+    if (g_skin != 0) return 0;
     if (state == A_IDLE) {
         *rawW = 219; *rawH = 230;
         switch (frame) {
@@ -4806,7 +4821,9 @@ static void DrawPanel() {
         SelectObject(g_pDC, o); DeleteObject(f);
         Slider(g_pDC, g_pTrk[idx], v, fill, g_pDrag == idx || g_pHover == idx);
     };
-    Row(0, g_skin ? L"柴犬大小" : L"小猫大小", vs[0], (g_catMul - kCatMin) / (kCatMax - kCatMin), C_MINTDK);
+    WCHAR sizeLabel[32];
+    _snwprintf(sizeLabel, 32, L"%s大小", kSkinLabels[g_skin]);
+    Row(0, sizeLabel, vs[0], (g_catMul - kCatMin) / (kCatMax - kCatMin), C_MINTDK);
     Row(1, L"草坪（浓密 / 高度）", vs[1], g_lawn, C_STRAWDK);
     Row(2, L"花朵大小", vs[2], (g_plantMul - kPlantMin) / (kPlantMax - kPlantMin), C_LEAFDK);
 
@@ -5718,9 +5735,9 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             HMENU menu = CreatePopupMenu();
             HMENU dens = CreatePopupMenu();
             HMENU skins = CreatePopupMenu();
-            AppendMenuW(skins, MF_STRING, 7, L"小猫");
-            AppendMenuW(skins, MF_STRING, 8, L"柴犬");
-            CheckMenuRadioItem(skins, 7, 8, g_skin ? 8 : 7, MF_BYCOMMAND);
+            for (int i = 0; i < kSkinCount; ++i)
+                AppendMenuW(skins, MF_STRING, 7 + i, kSkinLabels[i]);
+            CheckMenuRadioItem(skins, 7, 7 + kSkinCount - 1, 7 + g_skin, MF_BYCOMMAND);
             AppendMenuW(dens, MF_STRING, 3, L"稀疏");
             AppendMenuW(dens, MF_STRING, 4, L"标准");
             AppendMenuW(dens, MF_STRING, 5, L"茂密");
@@ -5746,14 +5763,16 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 else
                     TipBalloon(L"窗口园丁", L"开机自启设置失败，请检查注册表权限");
             }
-            if (cmd == 7 || cmd == 8) {
-                int want = (cmd == 8) ? 1 : 0;
+            if (cmd >= 7 && cmd < 7 + kSkinCount) {
+                int want = cmd - 7;
                 if (want != g_skin) {
                     g_skin = want;
                     LoadActions();          // 换整套资源（land 也要重合成）
                     ApplyCatScale();        // 重建缩放帧 + 镜像帧 + 爬墙爪侧缓存
                     SaveConfig();
-                    TipBalloon(L"窗口园丁", g_skin ? L"已切换为柴犬" : L"已切换为小猫");
+                    WCHAR tip[64];
+                    _snwprintf(tip, 64, L"已切换为%s", kSkinLabels[g_skin]);
+                    TipBalloon(L"窗口园丁", tip);
                 }
             }
         }

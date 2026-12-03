@@ -34,6 +34,14 @@ BASES = {
     "dog_swat": 5600, "dog_pounce": 5700, "dog_reach": 5800, "dog_jump": 5900,
     "dog_stalk": 6000, "dog_tailcan": 6400, "dog_pee": 6500,
     "dog_swing": 6600, "dog_flung": 6700,
+    # 浣熊皮肤（7000 段），同样 25 组动作；无草帽，帧宽按猫头宽归一
+    "raccoon_idle": 7000, "raccoon_crawl": 7100, "raccoon_climb": 7200, "raccoon_tend": 7300,
+    "raccoon_water": 7400, "raccoon_drop": 7500, "raccoon_dangle": 7600, "raccoon_hold": 7700,
+    "raccoon_fall": 7800, "raccoon_rest": 7900, "raccoon_wall": 8000, "raccoon_sleep": 8100,
+    "raccoon_pet1": 8200, "raccoon_pet2": 8300, "raccoon_ledge": 8400, "raccoon_leap": 8500,
+    "raccoon_swat": 8600, "raccoon_pounce": 8700, "raccoon_reach": 8800, "raccoon_jump": 8900,
+    "raccoon_stalk": 9000, "raccoon_tailcan": 9400, "raccoon_pee": 9500,
+    "raccoon_swing": 9600, "raccoon_flung": 9700,
 }
 
 def natural(fn):
