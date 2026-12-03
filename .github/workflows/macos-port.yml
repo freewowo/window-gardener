@@ -1,0 +1,30 @@
+name: macos-port
+
+on:
+  push:
+    branches: [feature/macos-port]
+  pull_request:
+    branches: [feature/macos-port]
+  workflow_dispatch:
+
+jobs:
+  core-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 编译并运行平台无关核心自检
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Imac/src \
+            mac/tests/core_smoke.cpp mac/src/core.cpp -o /tmp/yd_core_smoke
+          /tmp/yd_core_smoke
+
+  macos-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 校验 Info.plist
+        run: plutil -lint mac/Info.plist
+      - name: 编译 macOS 阶段一 .app
+        run: make -C mac
+      - name: 确认产物可执行
+        run: test -x mac/WindowGardener.app/Contents/MacOS/WindowGardener
