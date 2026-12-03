@@ -346,7 +346,7 @@ static ULONGLONG g_lastTargetCheck = 0;
 static bool  g_trayAdded = false;
 static const UINT WM_TRAYICON = WM_APP + 1;
 
-static const char* kAppVer = "1.4.0";   // 当前版本（托盘提示里显示）
+static const char* kAppVer = "1.4.1";   // 当前版本（托盘提示里显示）
 static void Utf8ToW(const std::string& s, WCHAR* out, int n);   // 定义在后面
 #if YD_ENABLE_AUTOUPDATE
 static void UpdSimulateReady();   // 调试用（Ctrl+Alt+7），定义在文件后面的"自动更新"一节
