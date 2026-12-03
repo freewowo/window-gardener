@@ -81,6 +81,13 @@ static ActionDef kDefs[] = {
     { "flung",  3700, 4,  90, ANCHOR_BOTTOM, true  },   // 甩出去：离手拉直 → 张开 → 蜷身翻 → 下坠伸腿
 };
 static const int kActionCount = sizeof(kDefs) / sizeof(kDefs[0]);
+// 柴犬皮肤的资源段（4000 起，避开植物 2000 / 蝴蝶 3300）。动作节奏、锚点全部沿用 kDefs，
+// 只有图片来源不同；land 仍由 drop/climb/idle 现场合成。
+static const int kDogBases[kActionCount] = {
+    4000, 4100, 4200, 4300, 4400, 4500, 4600, 4700, 4800, 4900,
+       0, 5000, 5100, 5200, 5300, 5400, 5500, 5600, 5700, 5800,
+    5900, 6000, 6400, 6500, 6600, 6700
+};
 enum { A_IDLE = 0, A_CRAWL, A_CLIMB, A_TEND, A_WATER, A_DROP, A_DANGLE, A_HOLD, A_FALL, A_REST, A_LAND,
        A_WALL, A_SLEEP, A_PET1, A_PET2, A_LEDGE, A_LEAP, A_SWAT, A_POUNCE, A_REACH, A_JUMP, A_STALK,
        A_TCAN, A_PEE, A_SWING, A_FLUNG };
@@ -155,6 +162,7 @@ static double QpcSec() {
 static double kCatMin = 0.85, kCatMax = 2.10;    // 小猫大小：连续滑块
 static double kPlantMin = 0.70, kPlantMax = 2.60; // 花朵（植物）大小：连续滑块（以前最大 1.70，用户嫌不够大）
 static double g_catMul = 1.25;                  // 默认就是原来"大"那一档
+static int    g_skin = 0;                       // 0 = 小黑猫，1 = 柴犬（托盘菜单切换，存 config.ini）
 static double g_lawn = 0.55;                    // 草坪：草的浓密度 / 高度 0..1
 static double g_plantMul = 1.0;                 // 花朵大小（窗台上的花）
 
@@ -320,7 +328,7 @@ static ULONGLONG g_lastTargetCheck = 0;
 static bool  g_trayAdded = false;
 static const UINT WM_TRAYICON = WM_APP + 1;
 
-static const char* kAppVer = "1.1.0";   // 当前版本（托盘提示里显示）
+static const char* kAppVer = "1.2.0";   // 当前版本（托盘提示里显示）
 static void Utf8ToW(const std::string& s, WCHAR* out, int n);   // 定义在后面
 #if YD_ENABLE_AUTOUPDATE
 static void UpdSimulateReady();   // 调试用（Ctrl+Alt+7），定义在文件后面的"自动更新"一节
@@ -588,7 +596,8 @@ static void LoadActions() {
         a.def = kDefs[i];
         a.raw.clear();
         for (int f = 0; f < a.def.frames; ++f) {
-            Bitmap b = DecodeResource(a.def.baseId + f + 1);
+            int base = g_skin ? kDogBases[i] : a.def.baseId;
+            Bitmap b = DecodeResource(base + f + 1);
             if (b.w == 0) {
                 // 缺帧时用第一帧兜底，避免伸手就崩
                 if (!a.raw.empty()) b = a.raw[0];
@@ -854,6 +863,10 @@ static void EnsurePlanLoaded() {
 static void LoadConfig() {
     WCHAR path[MAX_PATH]; ConfigPath(path, MAX_PATH);
     if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) return;
+    // 形象：老配置没有这一项，默认仍是小猫
+    WCHAR skin[32] = { 0 };
+    GetPrivateProfileStringW(L"general", L"skin", L"cat", skin, 32, path);
+    g_skin = (lstrcmpiW(skin, L"dog") == 0) ? 1 : 0;
     // cat 存的是千分比（1250 = 1.25×）；老配置里是 0/1/2 三档，统一迁移到新的默认"大"
     int cat = (int)GetPrivateProfileIntW(L"size", L"cat", 1250, path);
     if (cat >= 0 && cat <= 2) cat = 1250;
@@ -910,6 +923,7 @@ static void SaveConfig() {
     for (WCHAR* p = dir; *p; ++p) if (*p == L'\\') last = p;
     if (last) *last = 0;
     CreateDirectoryW(dir, nullptr);
+    WritePrivateProfileStringW(L"general", L"skin", g_skin ? L"dog" : L"cat", path);
     WCHAR v[16];
     _snwprintf(v, 16, L"%d", (int)std::lround(g_catMul * 1000.0));
     WritePrivateProfileStringW(L"size", L"cat", v, path);
@@ -952,7 +966,7 @@ static void SaveConfig() {
         WritePrivateProfileStringW(L"window", L"class", nullptr, path);
         WritePrivateProfileStringW(L"window", L"exe",   nullptr, path);
     }
-    Log("config saved cat=%.3f lawn=%.3f plant=%.3f pin=%d", g_catMul, g_lawn, g_plantMul, (int)g_pinOn);
+    Log("config saved skin=%d cat=%.3f lawn=%.3f plant=%.3f pin=%d", g_skin, g_catMul, g_lawn, g_plantMul, (int)g_pinOn);
 }
 
 // 只重算比例 + 重建缩放图（拖滑块时高频调用）
@@ -1369,6 +1383,9 @@ static const EyeDef kEyeStalk3[] = { { 123.0f, 97.5f, 18.5f, 21.0f, 14.8f, -0.28
 
 // 这一帧能不能画眼睛（能就返回眼睛个数 + 原始帧尺寸）
 static int EyeLayout(int state, int frame, const EyeDef** out, int* rawW, int* rawH) {
+    // 柴犬的眼睛是深色小圆眼 + 素材自带高光，不是猫那种大白眼白，
+    // 套猫的几何会把白圈画到脸上，所以柴犬皮肤直接不叠眼神。
+    if (g_skin) return 0;
     if (state == A_IDLE) {
         *rawW = 219; *rawH = 230;
         switch (frame) {
@@ -4789,7 +4806,7 @@ static void DrawPanel() {
         SelectObject(g_pDC, o); DeleteObject(f);
         Slider(g_pDC, g_pTrk[idx], v, fill, g_pDrag == idx || g_pHover == idx);
     };
-    Row(0, L"小猫大小", vs[0], (g_catMul - kCatMin) / (kCatMax - kCatMin), C_MINTDK);
+    Row(0, g_skin ? L"柴犬大小" : L"小猫大小", vs[0], (g_catMul - kCatMin) / (kCatMax - kCatMin), C_MINTDK);
     Row(1, L"草坪（浓密 / 高度）", vs[1], g_lawn, C_STRAWDK);
     Row(2, L"花朵大小", vs[2], (g_plantMul - kPlantMin) / (kPlantMax - kPlantMin), C_LEAFDK);
 
@@ -5700,6 +5717,10 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (LOWORD(l) == WM_RBUTTONUP) {
             HMENU menu = CreatePopupMenu();
             HMENU dens = CreatePopupMenu();
+            HMENU skins = CreatePopupMenu();
+            AppendMenuW(skins, MF_STRING, 7, L"小猫");
+            AppendMenuW(skins, MF_STRING, 8, L"柴犬");
+            CheckMenuRadioItem(skins, 7, 8, g_skin ? 8 : 7, MF_BYCOMMAND);
             AppendMenuW(dens, MF_STRING, 3, L"稀疏");
             AppendMenuW(dens, MF_STRING, 4, L"标准");
             AppendMenuW(dens, MF_STRING, 5, L"茂密");
@@ -5707,6 +5728,7 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             AppendMenuW(menu, MF_STRING, 1, g_paused ? L"恢复" : L"暂停");
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(menu, MF_POPUP, (UINT_PTR)dens, L"植物密度");
+            AppendMenuW(menu, MF_POPUP, (UINT_PTR)skins, L"形象");
             AppendMenuW(menu, MF_STRING | (StartupEnabled() ? MF_CHECKED : MF_UNCHECKED), 6, L"开机自启");
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(menu, MF_STRING, 2, L"退出");
@@ -5723,6 +5745,16 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     TipBalloon(L"窗口园丁", want ? L"已开启开机自启" : L"已关闭开机自启");
                 else
                     TipBalloon(L"窗口园丁", L"开机自启设置失败，请检查注册表权限");
+            }
+            if (cmd == 7 || cmd == 8) {
+                int want = (cmd == 8) ? 1 : 0;
+                if (want != g_skin) {
+                    g_skin = want;
+                    LoadActions();          // 换整套资源（land 也要重合成）
+                    ApplyCatScale();        // 重建缩放帧 + 镜像帧 + 爬墙爪侧缓存
+                    SaveConfig();
+                    TipBalloon(L"窗口园丁", g_skin ? L"已切换为柴犬" : L"已切换为小猫");
+                }
             }
         }
         return 0;
@@ -6157,11 +6189,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
     g_screenDC = GetDC(nullptr);
     g_memDC = CreateCompatibleDC(g_screenDC);
 
+    g_dpi = MonitorDpi(nullptr);
+    LoadConfig();               // 先读存档（含形象），LoadActions 才知道取哪套素材
     LoadActions();
     LoadPlantArt();
     LoadBflyArt();
-    g_dpi = MonitorDpi(nullptr);
-    LoadConfig();               // 读用户存档的尺寸档位
     ApplyScales();              // 按档位 + DPI 重建所有缩放图
     BuildFlowerThumbs();        // 趁还没有窗口，先把种花卡片的小图缩放好：
                                 // 第一次右键草坪就不用现场算（省掉 ~100ms 卡顿）

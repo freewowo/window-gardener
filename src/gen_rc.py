@@ -26,6 +26,14 @@ BASES = {
     "swing": 3600,    # 被拎着甩：悬垂→轻荡→偏出→四肢甩平（4 帧，按角速度选帧）
     "flung": 3700,    # 甩出去：离手→张开→蜷身→下坠（4 帧循环）
     "bfly": 3300,     # 真蝴蝶：帝王橘/奶黄/天蓝/珊瑚粉（4 种花纹，各 1 张）
+    # 柴犬皮肤（4000 段），动作、帧数、节奏和小猫完全一致，只是图片不同
+    "dog_idle": 4000, "dog_crawl": 4100, "dog_climb": 4200, "dog_tend": 4300,
+    "dog_water": 4400, "dog_drop": 4500, "dog_dangle": 4600, "dog_hold": 4700,
+    "dog_fall": 4800, "dog_rest": 4900, "dog_wall": 5000, "dog_sleep": 5100,
+    "dog_pet1": 5200, "dog_pet2": 5300, "dog_ledge": 5400, "dog_leap": 5500,
+    "dog_swat": 5600, "dog_pounce": 5700, "dog_reach": 5800, "dog_jump": 5900,
+    "dog_stalk": 6000, "dog_tailcan": 6400, "dog_pee": 6500,
+    "dog_swing": 6600, "dog_flung": 6700,
 }
 
 def natural(fn):
