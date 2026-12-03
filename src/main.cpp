@@ -1402,28 +1402,98 @@ static const EyeDef kEyeStalk1[] = { { 127.0f, 89.0f, 18.5f, 21.5f, 14.2f, -0.30
 static const EyeDef kEyeStalk2[] = { { 128.5f, 92.5f, 18.0f, 21.0f, 14.2f, -0.29f, 0.02f } };
 static const EyeDef kEyeStalk3[] = { { 123.0f, 97.5f, 18.5f, 21.0f, 14.8f, -0.28f, 0.02f } };
 
+// 浣熊 / 小老虎的眼神：坐标由 tools/new-skin/pupil_detect.py 逐帧量出（瞳孔中心当眼白中心，
+// ox/oy=0 让静止时瞳孔正好在原位）。rx/ry 比瞳孔半径大 3~3.5px，只覆盖眼白内圈、不碰描边。
+// 第 4 帧是眨眼，不画眼神。stalk 是 3/4 侧脸、两只眼都可见，故每帧两只。
+static const EyeDef kEyeRaccoonIdle0[] = { {41.7f,65.4f,15.0f,15.0f,11.5f,0,0}, {90.1f,65.3f,15.0f,15.0f,11.5f,0,0} };
+static const EyeDef kEyeRaccoonIdle1[] = { {42.3f,65.0f,14.5f,14.5f,11.0f,0,0}, {90.4f,64.9f,14.5f,14.5f,11.0f,0,0} };
+static const EyeDef kEyeRaccoonIdle2[] = { {40.9f,65.7f,15.0f,15.0f,11.5f,0,0}, {89.8f,65.7f,15.0f,15.0f,11.5f,0,0} };
+static const EyeDef kEyeRaccoonStalk0[] = { {34.1f,71.0f,12.5f,12.5f,9.0f,0,0}, {75.8f,71.0f,14.0f,14.0f,10.5f,0,0} };
+static const EyeDef kEyeRaccoonStalk1[] = { {33.4f,68.3f,12.0f,12.0f,8.5f,0,0}, {73.2f,68.5f,13.0f,13.0f,9.5f,0,0} };
+static const EyeDef kEyeRaccoonStalk2[] = { {32.5f,69.4f,12.5f,12.5f,9.0f,0,0}, {72.8f,69.7f,13.5f,13.5f,10.0f,0,0} };
+static const EyeDef kEyeRaccoonStalk3[] = { {33.5f,71.9f,12.5f,12.5f,9.0f,0,0}, {75.5f,72.4f,14.0f,14.0f,10.5f,0,0} };
+
+static const EyeDef kEyeTigerIdle0[] = { {39.3f,57.1f,13.0f,13.0f,9.5f,0,0}, {85.2f,56.5f,14.0f,14.0f,10.5f,0,0} };
+static const EyeDef kEyeTigerIdle1[] = { {39.5f,57.3f,13.0f,13.0f,9.5f,0,0}, {85.7f,57.0f,13.5f,13.5f,10.0f,0,0} };
+static const EyeDef kEyeTigerIdle2[] = { {40.1f,56.5f,13.5f,13.5f,10.0f,0,0}, {85.5f,56.9f,14.0f,14.0f,10.5f,0,0} };
+static const EyeDef kEyeTigerStalk0[] = { {28.6f,59.8f,13.5f,13.5f,10.0f,0,0}, {70.0f,60.0f,15.0f,15.0f,11.5f,0,0} };
+static const EyeDef kEyeTigerStalk1[] = { {27.3f,57.8f,12.5f,12.5f,9.0f,0,0}, {66.9f,57.5f,14.0f,14.0f,10.5f,0,0} };
+static const EyeDef kEyeTigerStalk2[] = { {27.4f,58.3f,12.0f,12.0f,8.5f,0,0}, {66.4f,57.7f,14.5f,14.5f,11.0f,0,0} };
+static const EyeDef kEyeTigerStalk3[] = { {27.0f,58.3f,12.0f,12.0f,8.5f,0,0}, {67.2f,59.6f,14.0f,14.0f,10.5f,0,0} };
+
+// 眼神配色：眼白 / 瞳孔 / 高光，按【BGRA 画布】的 B,G,R 顺序存（和 DecodeResource 一致）。
+// 猫眼白纯白、瞳孔纯黑；浣熊眼白米白、瞳孔近黑；小老虎眼白暖米白、瞳孔深棕。
+// DrawGaze 重刷眼白时用对应色，别在暖色脸上画出白圈。
+struct GazeStyle { unsigned char white[3], pupil[3], hi[3]; };
+static const GazeStyle kGazeStyle[] = {
+    { {251,251,251}, {  0,  0,  0}, {253,253,253} },   // 0 猫   白(251,251,251) 瞳黑
+    { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 1 柴犬（不做眼神，占位）
+    { {220,236,244}, {  7,  7,  6}, {253,253,253} },   // 2 浣熊 米白(244,236,220) 瞳(6,7,7)
+    { {196,218,236}, { 34, 52, 80}, {253,253,253} },   // 3 老虎 暖白(236,218,196) 瞳棕(80,52,34)
+};
+
 // 这一帧能不能画眼睛（能就返回眼睛个数 + 原始帧尺寸）
 static int EyeLayout(int state, int frame, const EyeDef** out, int* rawW, int* rawH) {
-    // 非猫形象的眼睛是素材自带的深色眼 + 高光，套猫的眼白几何会画出白圈，
-    // 所以只有小猫皮肤才叠眼神。
-    if (g_skin != 0) return 0;
+    // 柴犬是素材自带的深色小圆眼，套眼白几何会画出白圈，不做眼神（配色表项也为空）。
+    if (g_skin == 1) return 0;
     if (state == A_IDLE) {
-        *rawW = 219; *rawH = 230;
-        switch (frame) {
-        case 0: *out = kEyeIdle0; return 2;
-        case 1: *out = kEyeIdle1; return 2;
-        case 2: *out = kEyeIdle2; return 2;
-        default: return 0;                 // 第 4 帧本来就是眨眼
+        if (g_skin == 0) {
+            *rawW = 219; *rawH = 230;
+            switch (frame) {
+            case 0: *out = kEyeIdle0; return 2;
+            case 1: *out = kEyeIdle1; return 2;
+            case 2: *out = kEyeIdle2; return 2;
+            default: return 0;
+            }
         }
+        if (g_skin == 2) {
+            // rawW/rawH 必须是该帧的真实尺寸：DrawGaze 用 bx=bw/rawW 缩放坐标，
+            // 各帧宽高略有差异（148x171 / 148x170 / 148x171），统一用一个值会让眼睛偏位。
+            switch (frame) {
+            case 0: *out = kEyeRaccoonIdle0; *rawW = 148; *rawH = 171; return 2;
+            case 1: *out = kEyeRaccoonIdle1; *rawW = 148; *rawH = 170; return 2;
+            case 2: *out = kEyeRaccoonIdle2; *rawW = 148; *rawH = 171; return 2;
+            default: return 0;                 // 第 4 帧眨眼
+            }
+        }
+        if (g_skin == 3) {
+            switch (frame) {
+            case 0: *out = kEyeTigerIdle0; *rawW = 148; *rawH = 167; return 2;
+            case 1: *out = kEyeTigerIdle1; *rawW = 148; *rawH = 167; return 2;
+            case 2: *out = kEyeTigerIdle2; *rawW = 148; *rawH = 168; return 2;
+            default: return 0;
+            }
+        }
+        return 0;
     }
     if (state == A_STALK) {
-        *rawW = 277; *rawH = 191;
-        switch (frame) {
-        case 0: *out = kEyeStalk0; return 1;
-        case 1: *out = kEyeStalk1; return 1;
-        case 2: *out = kEyeStalk2; return 1;
-        case 3: *out = kEyeStalk3; return 1;
-        default: return 0;
+        if (g_skin == 0) {
+            *rawW = 277; *rawH = 191;
+            switch (frame) {
+            case 0: *out = kEyeStalk0; return 1;
+            case 1: *out = kEyeStalk1; return 1;
+            case 2: *out = kEyeStalk2; return 1;
+            case 3: *out = kEyeStalk3; return 1;
+            default: return 0;
+            }
+        }
+        if (g_skin == 2) {
+            switch (frame) {
+            case 0: *out = kEyeRaccoonStalk0; *rawW = 199; *rawH = 148; return 2;
+            case 1: *out = kEyeRaccoonStalk1; *rawW = 192; *rawH = 143; return 2;
+            case 2: *out = kEyeRaccoonStalk2; *rawW = 192; *rawH = 143; return 2;
+            case 3: *out = kEyeRaccoonStalk3; *rawW = 199; *rawH = 149; return 2;
+            default: return 0;
+            }
+        }
+        if (g_skin == 3) {
+            switch (frame) {
+            case 0: *out = kEyeTigerStalk0; *rawW = 199; *rawH = 155; return 2;
+            case 1: *out = kEyeTigerStalk1; *rawW = 192; *rawH = 149; return 2;
+            case 2: *out = kEyeTigerStalk2; *rawW = 192; *rawH = 148; return 2;
+            case 3: *out = kEyeTigerStalk3; *rawW = 199; *rawH = 151; return 2;
+            default: return 0;
+            }
         }
     }
     return 0;
@@ -1432,7 +1502,7 @@ static int EyeLayout(int state, int frame, const EyeDef** out, int* rawW, int* r
 // 用 4x4 超采样把"眼白 + 挪过去的瞳孔 + 高光"糊上去（dst 是预乘 alpha 的 BGRA）
 static void DrawGaze(unsigned char* dst, int dw, int dh, int ox, int oy,
                      int bw, int bh, int rawW, int rawH,
-                     const EyeDef* eyes, int n, bool mirrored) {
+                     const EyeDef* eyes, int n, bool mirrored, const GazeStyle& style) {
     double kx = (double)bw / rawW, ky = (double)bh / rawH;
     double gx = mirrored ? -g_gazeX : g_gazeX;
     double gy = g_gazeY;
@@ -1476,14 +1546,14 @@ static void DrawGaze(unsigned char* dst, int dw, int dh, int ox, int oy,
                 if (ce <= 0.0 && ch <= 0.0) continue;
                 ce /= 64.0; cp /= 64.0; ch /= 64.0;
                 unsigned char* d = row + (size_t)xx * 4;
-                for (int c = 0; c < 3; ++c) d[c] = (unsigned char)(d[c] + (251.0 - d[c]) * ce + 0.5);
+                for (int c = 0; c < 3; ++c) d[c] = (unsigned char)(d[c] + (style.white[c] - d[c]) * ce + 0.5);
                 d[3] = (unsigned char)(d[3] + (255.0 - d[3]) * ce + 0.5);
-                if (cp > 0.0) {                            // 瞳孔
-                    for (int c = 0; c < 3; ++c) d[c] = (unsigned char)(d[c] * (1.0 - cp) + 0.5);
+                if (cp > 0.0) {                            // 瞳孔（混向皮肤对应的瞳孔色）
+                    for (int c = 0; c < 3; ++c) d[c] = (unsigned char)(d[c] * (1.0 - cp) + style.pupil[c] * cp + 0.5);
                     d[3] = (unsigned char)(d[3] * (1.0 - cp) + 255.0 * cp + 0.5);
                 }
                 if (ch > 0.0) {                            // 瞳孔上的小白点
-                    for (int c = 0; c < 3; ++c) d[c] = (unsigned char)(d[c] + (253.0 - d[c]) * ch + 0.5);
+                    for (int c = 0; c < 3; ++c) d[c] = (unsigned char)(d[c] + (style.hi[c] - d[c]) * ch + 0.5);
                     d[3] = (unsigned char)(d[3] + (255.0 - d[3]) * ch + 0.5);
                 }
             }
@@ -1671,7 +1741,8 @@ static void Present(int x, int y) {
             bool mir = (g_state == A_STALK) && g_bflyLeft;
             int ox = (bb.w - b.w) / 2;       // 帧在画布里的位置（没在交叉淡化时就是 0）
             int oy = bb.h - b.h;
-            DrawGaze((unsigned char*)g_dibBits, g_dibW, g_dibH, ox, oy, b.w, b.h, rw, rh, eyes, n, mir);
+            DrawGaze((unsigned char*)g_dibBits, g_dibW, g_dibH, ox, oy, b.w, b.h, rw, rh,
+                     eyes, n, mir, kGazeStyle[g_skin]);
         }
     }
 
