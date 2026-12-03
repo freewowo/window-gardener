@@ -2,9 +2,9 @@
 
 一只戴草帽的黑猫住在你窗口的上沿，顺手替你照看一排窗台小花。
 
-纯平涂 2D 卡通，**单个 exe 约 9.9 MB，静态链接、免安装、免运行库、普通权限即可**，双击就跑。不联网、不写系统目录、不留后台服务。
+纯平涂 2D 卡通，**单个 exe 约 21 MB（含小猫 / 柴犬两套素材），静态链接、免安装、免运行库、普通权限即可**，双击就跑。不联网、不写系统目录、不留后台服务。
 
-[下载免安装版](https://github.com/freewowo/window-gardener/releases) · [使用说明](docs/使用说明.md) · [技术接入说明](docs/技术接入说明.md)
+[下载免安装版](https://github.com/freewowo/window-gardener/releases) · [使用说明](docs/使用说明.md) · [技术接入说明](docs/技术接入说明.md) · [新增形象制作指南](docs/新增形象制作指南.md)
 
 ![爬墙](screenshots/02-climb.png)
 
@@ -60,8 +60,9 @@ pwsh -File src\build.ps1 -DevKit D:\tools\w64devkit\w64devkit
 
 ```
 src/          程序本体（main.cpp 单文件 + 打包脚本）
-art/          原始素材帧：sprites/ plants/ moves/ bfly/
-docs/         使用说明 · 技术接入说明（含逐处动作/几何/时序的踩坑记录）· 素材清单
+art/          原始素材帧：sprites/ plants/ moves/ bfly/ dog/
+docs/         使用说明 · 技术接入说明（含逐处动作/几何/时序的踩坑记录）· 素材清单 · 新增形象制作指南
+tools/new-skin/ 新增形象用的拼图 / 切帧脚本（纯 Python 标准库）
 screenshots/  README 用图
 ```
 
