@@ -23,6 +23,10 @@ foreach ($m in @('fall','rest','sleep','pet1','pet2','ledge','leap','swat','poun
 }
 Copy-Item "$Repo\art\bfly" "$Build\assets\bfly" -Recurse      # 真蝴蝶（花开引蝶）
 Copy-Item "$Repo\art\moves\climb" "$Build\assets\wall" -Recurse   # 贴墙攀爬帧在程序里叫 wall
+# 柴犬皮肤：铺成 assets\dog_*，由 gen_rc.py 编到 4000 段
+foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','fall','rest','wall','sleep','pet1','pet2','ledge','leap','swat','pounce','reach','jump','stalk','tailcan','pee','swing','flung')) {
+    Copy-Item "$Repo\art\dog\$m" "$Build\assets\dog_$m" -Recurse
+}
 
 Push-Location $Build
 python "$PSScriptRoot\gen_rc.py" assets assets.rc
