@@ -8,6 +8,7 @@ ref/
 
 # 构建产物
 dist/
+mac/WindowGardener.app/
 
 # 临时文件
 *.log
