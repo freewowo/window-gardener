@@ -1,11 +1,11 @@
-"""Copy only the frames needed by the phase-1 macOS slice into the app bundle."""
+"""Copy only the frames needed by the macOS slice into the app bundle."""
 import os
 import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(ROOT)
-GROUPS = ("sprites/idle", "sprites/crawl", "moves/fall")
+GROUPS = ("sprites/idle", "sprites/crawl", "sprites/water", "moves/fall", "plants")
 
 
 def main() -> int:

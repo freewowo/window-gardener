@@ -15,7 +15,7 @@ jobs:
       - name: 编译并运行平台无关核心自检
         run: |
           g++ -std=c++17 -Wall -Wextra -Imac/src \
-            mac/tests/core_smoke.cpp mac/src/core.cpp -o /tmp/yd_core_smoke
+            mac/tests/core_smoke.cpp mac/src/core.cpp mac/src/garden.cpp -o /tmp/yd_core_smoke
           /tmp/yd_core_smoke
 
   macos-build:
@@ -27,5 +27,8 @@ jobs:
         run: plutil -lint mac/Info.plist
       - name: 编译 macOS 阶段一 .app
         run: make -C mac
-      - name: 确认产物可执行
-        run: test -x mac/WindowGardener.app/Contents/MacOS/WindowGardener
+      - name: 确认产物可执行与花园/浇水素材齐全
+        run: |
+          test -x mac/WindowGardener.app/Contents/MacOS/WindowGardener
+          test -f mac/WindowGardener.app/Contents/Resources/plants/p24.png
+          test -f mac/WindowGardener.app/Contents/Resources/sprites/water/f06.png

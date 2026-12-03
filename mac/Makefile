@@ -5,7 +5,7 @@
 # make run   构建并打开
 # make clean 删除 .app
 #
-# 注意：第一阶段只复刻「窗台行走 + 下落」，设置面板/花园/交互尚未移植。
+# 第二阶段已加入「花园条 + 浇水动作」；设置面板、抚摸/拖拽/蝴蝶仍在后续阶段。
 # 本文件在 Windows 上无意义；Windows 版仍按 src/build.ps1 构建。
 
 CXX      ?= clang++
@@ -20,10 +20,12 @@ RESOURCES = $(CONTENTS)/Resources
 TARGET    = $(MACOSX)/WindowGardener
 STAMP     = $(RESOURCES)/.assets-ready
 
-SOURCE_FILES = src/main.mm src/core.cpp src/image.cpp
+SOURCE_FILES = src/main.mm src/core.cpp src/garden.cpp src/image.cpp
 ASSET_FILES  = $(wildcard ../art/sprites/idle/*.png) \
                $(wildcard ../art/sprites/crawl/*.png) \
-               $(wildcard ../art/moves/fall/*.png)
+               $(wildcard ../art/sprites/water/*.png) \
+               $(wildcard ../art/moves/fall/*.png) \
+               $(wildcard ../art/plants/*.png)
 
 all: $(TARGET)
 
