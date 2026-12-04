@@ -4,7 +4,7 @@
 
 纯平涂 2D 卡通，**单个 exe 约 38 MB（含小猫 / 柴犬 / 浣熊 / 小老虎四套素材），静态链接、免安装、免运行库、普通权限即可**，双击就跑。不联网、不写系统目录、不留后台服务。
 
-[下载免安装版](https://github.com/freewowo/window-gardener/releases) · [使用说明](docs/使用说明.md) · [技术接入说明](docs/技术接入说明.md) · [新增形象制作指南](docs/新增形象制作指南.md)
+[下载免安装版](https://github.com/freewowo/window-gardener/releases) · [使用说明](docs/使用说明.md) · [技术接入说明](docs/技术接入说明.md) · [热键回退说明](docs/热键回退说明.md) · [新增形象制作指南](docs/新增形象制作指南.md)
 
 ![爬墙](screenshots/02-climb.png)
 
@@ -36,7 +36,7 @@
 
 - 双击 `窗口园丁.exe`。首次运行会贴在当前前台窗口的上沿；拖动它就能换窗台
 - 右键小猫 → 设置面板：小猫大小 / 草坪浓密 / 花朵大小 / 固定窗口 / 重置当前窗口的花朵
-- 右键托盘图标：暂停 / 植物密度 / 形象（小猫 / 柴犬 / 浣熊 / 小老虎）/ 开机自启 / 退出；`Ctrl+Alt+P` 暂停，`Ctrl+Alt+Q` 退出
+- 右键托盘图标：暂停 / 植物密度 / 形象（小猫 / 柴犬 / 浣熊 / 小老虎）/ 开机自启 / 退出；暂停首选 `Ctrl+Alt+P`、退出首选 `Ctrl+Alt+Q`，若被别的软件占用会自动换备用键，**实际生效的组合直接标在右键菜单和悬停提示上**，详见 [热键回退说明](docs/热键回退说明.md)
 - 切换形象后面板标题会跟着变（“柴犬大小”/“浣熊大小”/“小老虎大小”），缩放比例沿用同一档设置
 - **开机自启**默认不开：托盘右键勾上后写一条当前用户的启动项，取消即删；exe 挪位置后重新勾一次即更新
 - 配置文件：`%APPDATA%\窗口园丁\config.ini`（`[general] skin=cat|dog|raccoon|tiger`、`[size]` 三个比例、`[flowers]` 花圃、`[window]` 固定窗口身份）
@@ -61,7 +61,7 @@ pwsh -File src\build.ps1 -DevKit D:\tools\w64devkit\w64devkit
 ```
 src/          程序本体（main.cpp 单文件 + 打包脚本）
 art/          原始素材帧：sprites/ plants/ moves/ bfly/ dog/ raccoon/
-docs/         使用说明 · 技术接入说明（含逐处动作/几何/时序的踩坑记录）· 素材清单 · 新增形象制作指南
+docs/         使用说明 · 技术接入说明（含逐处动作/几何/时序的踩坑记录）· 热键回退说明 · 素材清单 · 新增形象制作指南
 tools/new-skin/ 新增形象用的拼图 / 切帧脚本（纯 Python 标准库）
 screenshots/  README 用图
 ```
