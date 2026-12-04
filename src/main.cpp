@@ -100,11 +100,17 @@ static const int kTigerBases[kActionCount] = {
        0, 12000, 12100, 12200, 12300, 12400, 12500, 12600, 12700, 12800,
     12900, 13000, 13400, 13500, 13600, 13700
 };
-// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎。
+// 小青龙皮肤的资源段（14000 起），十二生肖第一只
+static const int kDragonBases[kActionCount] = {
+    14000, 14100, 14200, 14300, 14400, 14500, 14600, 14700, 14800, 14900,
+       0, 15000, 15100, 15200, 15300, 15400, 15500, 15600, 15700, 15800,
+    15900, 16000, 16400, 16500, 16600, 16700
+};
+// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎，4=小青龙。
 // 新增形象时只需加一张 base 表、一项名字、一个菜单命令，其它逻辑全部表驱动。
-static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases };
-static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger" };
-static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎" };
+static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases, kDragonBases };
+static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger", L"dragon" };
+static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎", L"小青龙" };
 static const int kSkinCount = sizeof(kSkinBases) / sizeof(kSkinBases[0]);
 enum { A_IDLE = 0, A_CRAWL, A_CLIMB, A_TEND, A_WATER, A_DROP, A_DANGLE, A_HOLD, A_FALL, A_REST, A_LAND,
        A_WALL, A_SLEEP, A_PET1, A_PET2, A_LEDGE, A_LEAP, A_SWAT, A_POUNCE, A_REACH, A_JUMP, A_STALK,

@@ -50,6 +50,14 @@ BASES = {
     "tiger_swat": 12600, "tiger_pounce": 12700, "tiger_reach": 12800, "tiger_jump": 12900,
     "tiger_stalk": 13000, "tiger_tailcan": 13400, "tiger_pee": 13500,
     "tiger_swing": 13600, "tiger_flung": 13700,
+    # 小青龙皮肤（14000 段），十二生肖第一只；无衣饰，帧宽按猫头宽归一
+    "dragon_idle": 14000, "dragon_crawl": 14100, "dragon_climb": 14200, "dragon_tend": 14300,
+    "dragon_water": 14400, "dragon_drop": 14500, "dragon_dangle": 14600, "dragon_hold": 14700,
+    "dragon_fall": 14800, "dragon_rest": 14900, "dragon_wall": 15000, "dragon_sleep": 15100,
+    "dragon_pet1": 15200, "dragon_pet2": 15300, "dragon_ledge": 15400, "dragon_leap": 15500,
+    "dragon_swat": 15600, "dragon_pounce": 15700, "dragon_reach": 15800, "dragon_jump": 15900,
+    "dragon_stalk": 16000, "dragon_tailcan": 16400, "dragon_pee": 16500,
+    "dragon_swing": 16600, "dragon_flung": 16700,
 }
 
 def natural(fn):

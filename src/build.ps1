@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$DevKit = "D:\tools\w64devkit\w64devkit",   # w64devkit（自带 g++ / windres）
     [string]$Build  = "$env:TEMP\ydbuild",
     [string]$Out    = "dist"
@@ -34,6 +34,10 @@ foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','f
 # 小老虎皮肤：铺成 assets\tiger_*，由 gen_rc.py 编到 11000 段
 foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','fall','rest','wall','sleep','pet1','pet2','ledge','leap','swat','pounce','reach','jump','stalk','tailcan','pee','swing','flung')) {
     Copy-Item "$Repo\art\tiger\$m" "$Build\assets\tiger_$m" -Recurse
+}
+# 小青龙皮肤：铺成 assets\dragon_*，由 gen_rc.py 编到 14000 段
+foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','fall','rest','wall','sleep','pet1','pet2','ledge','leap','swat','pounce','reach','jump','stalk','tailcan','pee','swing','flung')) {
+    Copy-Item "$Repo\art\dragon\$m" "$Build\assets\dragon_$m" -Recurse
 }
 
 Push-Location $Build
