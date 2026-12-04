@@ -66,6 +66,30 @@ BASES = {
     "rabbit_swat": 18600, "rabbit_pounce": 18700, "rabbit_reach": 18800, "rabbit_jump": 18900,
     "rabbit_stalk": 19000, "rabbit_tailcan": 19400, "rabbit_pee": 19500,
     "rabbit_swing": 19600, "rabbit_flung": 19700,
+    # 小牛皮肤（20000 段），十二生肖；黑白花，无衣饰，帧宽按猫头宽归一
+    "ox_idle": 20000, "ox_crawl": 20100, "ox_climb": 20200, "ox_tend": 20300,
+    "ox_water": 20400, "ox_drop": 20500, "ox_dangle": 20600, "ox_hold": 20700,
+    "ox_fall": 20800, "ox_rest": 20900, "ox_wall": 21000, "ox_sleep": 21100,
+    "ox_pet1": 21200, "ox_pet2": 21300, "ox_ledge": 21400, "ox_leap": 21500,
+    "ox_swat": 21600, "ox_pounce": 21700, "ox_reach": 21800, "ox_jump": 21900,
+    "ox_stalk": 22000, "ox_tailcan": 22400, "ox_pee": 22500,
+    "ox_swing": 22600, "ox_flung": 22700,
+    # 小猴皮肤（23000 段），十二生肖；暖棕桃脸，无衣饰，帧宽按猫头宽归一
+    "monkey_idle": 23000, "monkey_crawl": 23100, "monkey_climb": 23200, "monkey_tend": 23300,
+    "monkey_water": 23400, "monkey_drop": 23500, "monkey_dangle": 23600, "monkey_hold": 23700,
+    "monkey_fall": 23800, "monkey_rest": 23900, "monkey_wall": 24000, "monkey_sleep": 24100,
+    "monkey_pet1": 24200, "monkey_pet2": 24300, "monkey_ledge": 24400, "monkey_leap": 24500,
+    "monkey_swat": 24600, "monkey_pounce": 24700, "monkey_reach": 24800, "monkey_jump": 24900,
+    "monkey_stalk": 25000, "monkey_tailcan": 25400, "monkey_pee": 25500,
+    "monkey_swing": 25600, "monkey_flung": 25700,
+    # 小猪皮肤（26000 段），十二生肖；经典粉红，无衣饰，帧宽按猫头宽归一
+    "pig_idle": 26000, "pig_crawl": 26100, "pig_climb": 26200, "pig_tend": 26300,
+    "pig_water": 26400, "pig_drop": 26500, "pig_dangle": 26600, "pig_hold": 26700,
+    "pig_fall": 26800, "pig_rest": 26900, "pig_wall": 27000, "pig_sleep": 27100,
+    "pig_pet1": 27200, "pig_pet2": 27300, "pig_ledge": 27400, "pig_leap": 27500,
+    "pig_swat": 27600, "pig_pounce": 27700, "pig_reach": 27800, "pig_jump": 27900,
+    "pig_stalk": 28000, "pig_tailcan": 28400, "pig_pee": 28500,
+    "pig_swing": 28600, "pig_flung": 28700,
 }
 
 def natural(fn):

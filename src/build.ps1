@@ -44,6 +44,13 @@ foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','f
     Copy-Item "$Repo\art\rabbit\$m" "$Build\assets\rabbit_$m" -Recurse
 }
 
+# 十二生肖：小牛（20000 段）/ 小猴（23000 段）/ 小猪（26000 段），无衣饰
+foreach ($skin in @('ox','monkey','pig')) {
+    foreach ($m in @('idle','crawl','climb','tend','water','drop','dangle','hold','fall','rest','wall','sleep','pet1','pet2','ledge','leap','swat','pounce','reach','jump','stalk','tailcan','pee','swing','flung')) {
+        Copy-Item "$Repo\art\$skin\$m" "$Build\assets\${skin}_$m" -Recurse
+    }
+}
+
 Push-Location $Build
 python "$PSScriptRoot\gen_rc.py" assets assets.rc
 

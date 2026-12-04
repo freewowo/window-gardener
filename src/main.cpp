@@ -112,11 +112,29 @@ static const int kRabbitBases[kActionCount] = {
        0, 18000, 18100, 18200, 18300, 18400, 18500, 18600, 18700, 18800,
     18900, 19000, 19400, 19500, 19600, 19700
 };
-// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎，4=小青龙，5=小兔子。
-// 新增形象时只需加一张 base 表、一项名字、一个菜单命令，其它逻辑全部表驱动。
-static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases, kDragonBases, kRabbitBases };
-static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger", L"dragon", L"rabbit" };
-static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎", L"小青龙", L"小兔子" };
+// 小牛皮肤的资源段（20000 起），十二生肖；黑白花
+static const int kOxBases[kActionCount] = {
+    20000, 20100, 20200, 20300, 20400, 20500, 20600, 20700, 20800, 20900,
+       0, 21000, 21100, 21200, 21300, 21400, 21500, 21600, 21700, 21800,
+    21900, 22000, 22400, 22500, 22600, 22700
+};
+// 小猴皮肤的资源段（23000 起），十二生肖；暖棕桃脸
+static const int kMonkeyBases[kActionCount] = {
+    23000, 23100, 23200, 23300, 23400, 23500, 23600, 23700, 23800, 23900,
+       0, 24000, 24100, 24200, 24300, 24400, 24500, 24600, 24700, 24800,
+    24900, 25000, 25400, 25500, 25600, 25700
+};
+// 小猪皮肤的资源段（26000 起），十二生肖；经典粉红
+static const int kPigBases[kActionCount] = {
+    26000, 26100, 26200, 26300, 26400, 26500, 26600, 26700, 26800, 26900,
+       0, 27000, 27100, 27200, 27300, 27400, 27500, 27600, 27700, 27800,
+    27900, 28000, 28400, 28500, 28600, 28700
+};
+// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎，4=小青龙，
+// 5=小兔子，6=小牛，7=小猴，8=小猪。新增形象只需加一张 base 表、一项名字、一个菜单命令，其它逻辑全部表驱动。
+static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases, kDragonBases, kRabbitBases, kOxBases, kMonkeyBases, kPigBases };
+static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger", L"dragon", L"rabbit", L"ox", L"monkey", L"pig" };
+static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎", L"小青龙", L"小兔子", L"小牛", L"小猴", L"小猪" };
 static const int kSkinCount = sizeof(kSkinBases) / sizeof(kSkinBases[0]);
 enum { A_IDLE = 0, A_CRAWL, A_CLIMB, A_TEND, A_WATER, A_DROP, A_DANGLE, A_HOLD, A_FALL, A_REST, A_LAND,
        A_WALL, A_SLEEP, A_PET1, A_PET2, A_LEDGE, A_LEAP, A_SWAT, A_POUNCE, A_REACH, A_JUMP, A_STALK,
@@ -1444,6 +1462,9 @@ static const GazeStyle kGazeStyle[] = {
     { {196,218,236}, { 34, 52, 80}, {253,253,253} },   // 3 老虎 暖白(236,218,196) 瞳棕(80,52,34)
     { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 4 小青龙（不做眼神，占位；EyeLayout 恒返回 0）
     { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 5 小兔子（不做眼神，占位）
+    { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 6 小牛（不做眼神，占位）
+    { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 7 小猴（不做眼神，占位）
+    { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 8 小猪（不做眼神，占位）
 };
 
 // 这一帧能不能画眼睛（能就返回眼睛个数 + 原始帧尺寸）
