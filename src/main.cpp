@@ -5641,6 +5641,50 @@ static LRESULT CALLBACK FlowerPickProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 // ---------------------------------------------------------------------------
 static bool StartupEnabled();      // 开机自启状态（它下面的注册表辅助函数定义在本段后面）
 
+// 全局热键：暂停 / 退出。首选组合常被别的软件抢先注册（实测 Ctrl+Alt+P 被占，报 1409），
+// 以前 RegisterHotKey 失败没人看返回值，就变成"按了没反应"。现在按候选表依次回退，
+// 把真正注册成功的组合记下来，托盘提示和右键菜单都显示真实键位。
+struct HotkeyDesc { UINT mods = 0; UINT vk = 0; bool ok = false; };
+static HotkeyDesc g_hkPause, g_hkQuit;
+struct HotkeyCand { UINT mods; UINT vk; };
+
+// 拼成 "Ctrl+Alt+K" 这样的可读文本，供托盘提示 / 菜单用
+static void HotkeyText(const HotkeyDesc& d, wchar_t* buf, size_t cap) {
+    if (cap == 0) return;
+    if (!d.ok) { lstrcpynW(buf, L"无（被占用）", (int)cap); return; }
+    wchar_t key[16] = { 0 };
+    if ((d.vk >= 'A' && d.vk <= 'Z') || (d.vk >= '0' && d.vk <= '9'))
+        key[0] = (wchar_t)d.vk;
+    else if (d.vk >= VK_F1 && d.vk <= VK_F24)
+        _snwprintf(key, 16, L"F%u", d.vk - VK_F1 + 1);
+    else
+        _snwprintf(key, 16, L"[%u]", d.vk);
+    key[15] = 0;
+    _snwprintf(buf, cap, L"%s%s%s%s",
+        (d.mods & MOD_CONTROL) ? L"Ctrl+" : L"",
+        (d.mods & MOD_ALT) ? L"Alt+" : L"",
+        (d.mods & MOD_SHIFT) ? L"Shift+" : L"",
+        key);
+    buf[cap - 1] = 0;
+}
+
+// 依次尝试候选组合，第一个注册成功的记进 out；全被占用则 ok=false
+static bool RegisterHotkeyWithFallback(HWND h, int id,
+                                       const HotkeyCand* cands, int n,
+                                       HotkeyDesc* out) {
+    for (int i = 0; i < n; ++i) {
+        if (RegisterHotKey(h, id, cands[i].mods, cands[i].vk)) {
+            out->mods = cands[i].mods;
+            out->vk = cands[i].vk;
+            out->ok = true;
+            return true;
+        }
+        Log("hotkey id=%d combo %d failed err=%lu", id, i, GetLastError());
+    }
+    out->ok = false;
+    return false;
+}
+
 static void AddTrayIcon() {
     NOTIFYICONDATAW nid; ZeroMemory(&nid, sizeof(nid));
     nid.cbSize = sizeof(nid);
@@ -5650,14 +5694,30 @@ static void AddTrayIcon() {
     nid.uCallbackMessage = WM_TRAYICON;
     nid.hIcon = LoadIconW(g_hInst, MAKEINTRESOURCEW(1));
     if (!nid.hIcon) nid.hIcon = LoadIconW(nullptr, MAKEINTRESOURCEW(32512) /* IDI_APPLICATION */);
-    lstrcpynW(nid.szTip, L"窗口园丁（Ctrl+Alt+P 暂停 / Ctrl+Alt+Q 退出）", 128);
-    {   // 悬停提示带上版本号：更新完一眼能确认是不是新版
-        WCHAR wv[16]; Utf8ToW(kAppVer, wv, 16);
-        _snwprintf(nid.szTip, 128, L"窗口园丁 v%s（Ctrl+Alt+P 暂停 / Ctrl+Alt+Q 退出）", wv);
-        nid.szTip[127] = 0;
-    }
+    lstrcpynW(nid.szTip, L"窗口园丁", 128);
     if (Shell_NotifyIconW(NIM_ADD, &nid)) g_trayAdded = true;
     Log("startup enabled=%d", (int)StartupEnabled());
+}
+
+// 托盘悬停提示：带版本号 + 当前真正生效的快捷键（热键注册后调用，见 WinMain）。
+// 快捷键可能因为被占用而回退过，所以不能写死 Ctrl+Alt+P/Q。
+static void RefreshTrayTip() {
+    if (!g_trayAdded) return;
+    wchar_t pt[64], qt[64];
+    HotkeyText(g_hkPause, pt, 64);
+    HotkeyText(g_hkQuit, qt, 64);
+    WCHAR wv[16]; Utf8ToW(kAppVer, wv, 16);
+    NOTIFYICONDATAW nid; ZeroMemory(&nid, sizeof(nid));
+    nid.cbSize = sizeof(nid);
+    nid.hWnd = g_msg;
+    nid.uID = 1;
+    nid.uFlags = NIF_TIP;
+    if (!g_hkPause.ok && !g_hkQuit.ok)
+        _snwprintf(nid.szTip, 128, L"窗口园丁 v%s（快捷键都被占用，请用右键菜单）", wv);
+    else
+        _snwprintf(nid.szTip, 128, L"窗口园丁 v%s（%s 暂停 / %s 退出）", wv, pt, qt);
+    nid.szTip[127] = 0;
+    Shell_NotifyIconW(NIM_MODIFY, &nid);
 }
 
 static void RemoveTrayIcon() {
@@ -5782,8 +5842,8 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         HandlePinPick();
         return 0;
     case WM_HOTKEY:
-        if (w == 1) { g_paused = !g_paused; }
-        if (w == 2) { DestroyWindow(h); }
+        if (w == 1) { g_paused = !g_paused; Log("hotkey pause toggled -> paused=%d", (int)g_paused); }
+        if (w == 2) { Log("hotkey quit"); DestroyWindow(h); }
         if (w == 3) { DebugForceHome(1); }
         if (w == 4) { DebugForceHome(0); }
         if (w == 5) { DebugForceHome(2); }
@@ -5819,13 +5879,21 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             AppendMenuW(dens, MF_STRING, 4, L"标准");
             AppendMenuW(dens, MF_STRING, 5, L"茂密");
             CheckMenuRadioItem(dens, 3, 5, 3 + g_density, MF_BYCOMMAND);
-            AppendMenuW(menu, MF_STRING, 1, g_paused ? L"恢复" : L"暂停");
+            // 菜单项附上当前真正生效的快捷键：被占用而回退过也能一眼看到该按哪个
+            wchar_t pt[64], qt[64], label[128];
+            HotkeyText(g_hkPause, pt, 64);
+            HotkeyText(g_hkQuit, qt, 64);
+            _snwprintf(label, 128, L"%s\t%s", g_paused ? L"恢复" : L"暂停", pt);
+            label[127] = 0;
+            AppendMenuW(menu, MF_STRING, 1, label);
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(menu, MF_POPUP, (UINT_PTR)dens, L"植物密度");
             AppendMenuW(menu, MF_POPUP, (UINT_PTR)skins, L"形象");
             AppendMenuW(menu, MF_STRING | (StartupEnabled() ? MF_CHECKED : MF_UNCHECKED), 6, L"开机自启");
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(menu, MF_STRING, 2, L"退出");
+            _snwprintf(label, 128, L"退出\t%s", qt);
+            label[127] = 0;
+            AppendMenuW(menu, MF_STRING, 2, label);
             POINT p; GetCursorPos(&p);
             SetForegroundWindow(h);
             UINT cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, h, nullptr);
@@ -6360,8 +6428,31 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
     // 自动更新：2.5 秒后静默查一次 GitHub，有新版本就下到 %TEMP%，退出时换件（详见文件上方说明）
     HANDLE hUpd = CreateThread(nullptr, 0, UpdaterThread, nullptr, 0, nullptr);
 #endif
-    RegisterHotKey(g_msg, 1, MOD_CONTROL | MOD_ALT, 'P');
-    RegisterHotKey(g_msg, 2, MOD_CONTROL | MOD_ALT, 'Q');
+    // 暂停/退出热键：首选 Ctrl+Alt+P/Q，若被别的程序占用就按顺序回退到备用组合。
+    // 每个组合注册成功与否都看返回值，别再静默失败（用户报的"暂停按了没反应"就是这么来的）。
+    {
+        const HotkeyCand pauseCands[] = {
+            { MOD_CONTROL | MOD_ALT,   'P' },
+            { MOD_CONTROL | MOD_ALT,   'K' },
+            { MOD_CONTROL | MOD_SHIFT, 'P' },
+            { MOD_CONTROL | MOD_ALT,   'U' },
+        };
+        const HotkeyCand quitCands[] = {
+            { MOD_CONTROL | MOD_ALT,   'Q' },
+            { MOD_CONTROL | MOD_ALT,   'B' },
+            { MOD_CONTROL | MOD_SHIFT, 'Q' },
+            { MOD_CONTROL | MOD_ALT,   'N' },
+        };
+        RegisterHotkeyWithFallback(g_msg, 1, pauseCands,
+            sizeof(pauseCands) / sizeof(pauseCands[0]), &g_hkPause);
+        RegisterHotkeyWithFallback(g_msg, 2, quitCands,
+            sizeof(quitCands) / sizeof(quitCands[0]), &g_hkQuit);
+        wchar_t pt[64], qt[64];
+        HotkeyText(g_hkPause, pt, 64);
+        HotkeyText(g_hkQuit, qt, 64);
+        Log("hotkey final: pause=%ls quit=%ls", pt, qt);
+        RefreshTrayTip();           // 提示文字用回退后的真实键位
+    }
     if (g_debug) {
         RegisterHotKey(g_msg, 3, MOD_CONTROL | MOD_ALT, '1');
         RegisterHotKey(g_msg, 4, MOD_CONTROL | MOD_ALT, '2');
