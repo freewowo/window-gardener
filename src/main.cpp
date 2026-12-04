@@ -106,11 +106,17 @@ static const int kDragonBases[kActionCount] = {
        0, 15000, 15100, 15200, 15300, 15400, 15500, 15600, 15700, 15800,
     15900, 16000, 16400, 16500, 16600, 16700
 };
-// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎，4=小青龙。
+// 小兔子皮肤的资源段（17000 起），十二生肖样板
+static const int kRabbitBases[kActionCount] = {
+    17000, 17100, 17200, 17300, 17400, 17500, 17600, 17700, 17800, 17900,
+       0, 18000, 18100, 18200, 18300, 18400, 18500, 18600, 18700, 18800,
+    18900, 19000, 19400, 19500, 19600, 19700
+};
+// 形象表：0=小黑猫（原始 kDefs 资源段），1=柴犬，2=浣熊，3=小老虎，4=小青龙，5=小兔子。
 // 新增形象时只需加一张 base 表、一项名字、一个菜单命令，其它逻辑全部表驱动。
-static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases, kDragonBases };
-static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger", L"dragon" };
-static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎", L"小青龙" };
+static const int* kSkinBases[] = { nullptr, kDogBases, kRaccoonBases, kTigerBases, kDragonBases, kRabbitBases };
+static const wchar_t* kSkinNames[] = { L"cat", L"dog", L"raccoon", L"tiger", L"dragon", L"rabbit" };
+static const wchar_t* kSkinLabels[] = { L"小猫", L"柴犬", L"浣熊", L"小老虎", L"小青龙", L"小兔子" };
 static const int kSkinCount = sizeof(kSkinBases) / sizeof(kSkinBases[0]);
 enum { A_IDLE = 0, A_CRAWL, A_CLIMB, A_TEND, A_WATER, A_DROP, A_DANGLE, A_HOLD, A_FALL, A_REST, A_LAND,
        A_WALL, A_SLEEP, A_PET1, A_PET2, A_LEDGE, A_LEAP, A_SWAT, A_POUNCE, A_REACH, A_JUMP, A_STALK,
@@ -1436,12 +1442,15 @@ static const GazeStyle kGazeStyle[] = {
     { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 1 柴犬（不做眼神，占位）
     { {220,236,244}, {  7,  7,  6}, {253,253,253} },   // 2 浣熊 米白(244,236,220) 瞳(6,7,7)
     { {196,218,236}, { 34, 52, 80}, {253,253,253} },   // 3 老虎 暖白(236,218,196) 瞳棕(80,52,34)
+    { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 4 小青龙（不做眼神，占位；EyeLayout 恒返回 0）
+    { {  0,  0,  0}, {  0,  0,  0}, {  0,  0,  0} },   // 5 小兔子（不做眼神，占位）
 };
 
 // 这一帧能不能画眼睛（能就返回眼睛个数 + 原始帧尺寸）
 static int EyeLayout(int state, int frame, const EyeDef** out, int* rawW, int* rawH) {
-    // 柴犬是素材自带的深色小圆眼，套眼白几何会画出白圈，不做眼神（配色表项也为空）。
-    if (g_skin == 1) return 0;
+    // 柴犬 / 小青龙 / 小兔子都是素材自带的深色小圆眼，套眼白几何会画出白圈，不做眼神。
+    // 统一在这里拦截：既省得下面每个分支重复判断，也保证不会索引到 kGazeStyle 的占位项。
+    if (g_skin == 1 || g_skin >= 4) return 0;
     if (state == A_IDLE) {
         if (g_skin == 0) {
             *rawW = 219; *rawH = 230;

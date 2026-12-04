@@ -58,6 +58,14 @@ BASES = {
     "dragon_swat": 15600, "dragon_pounce": 15700, "dragon_reach": 15800, "dragon_jump": 15900,
     "dragon_stalk": 16000, "dragon_tailcan": 16400, "dragon_pee": 16500,
     "dragon_swing": 16600, "dragon_flung": 16700,
+    # 小兔子皮肤（17000 段），十二生肖样板；无衣饰，帧宽按猫头宽归一
+    "rabbit_idle": 17000, "rabbit_crawl": 17100, "rabbit_climb": 17200, "rabbit_tend": 17300,
+    "rabbit_water": 17400, "rabbit_drop": 17500, "rabbit_dangle": 17600, "rabbit_hold": 17700,
+    "rabbit_fall": 17800, "rabbit_rest": 17900, "rabbit_wall": 18000, "rabbit_sleep": 18100,
+    "rabbit_pet1": 18200, "rabbit_pet2": 18300, "rabbit_ledge": 18400, "rabbit_leap": 18500,
+    "rabbit_swat": 18600, "rabbit_pounce": 18700, "rabbit_reach": 18800, "rabbit_jump": 18900,
+    "rabbit_stalk": 19000, "rabbit_tailcan": 19400, "rabbit_pee": 19500,
+    "rabbit_swing": 19600, "rabbit_flung": 19700,
 }
 
 def natural(fn):
