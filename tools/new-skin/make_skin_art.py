@@ -2,7 +2,12 @@
 
 用法：
     python tools/new-skin/make_skin_art.py --skin rabbit \
-        --gen .workbuddy/newskin/generated
+        --gen .workbuddy/newskin/generated --width-ratio 0.72
+
+    # 只重做某几组；AI 排版不对时覆盖网格并跳过空数组
+    python tools/new-skin/make_skin_art.py --skin pig \
+        --gen .workbuddy/newskin/generated/pig --width-ratio 0.72 \
+        --groups jump --grid jump=3x4 --cellmap jump=0,1,2,3,4,6,7
 
 要求：generated/ 下每张拼图的名字与 GROUPS 的 key 一致（wall 用 wall1.png / wall2.png）。
 只依赖同目录的 pngutil.py（纯标准库）。
@@ -48,13 +53,22 @@ GRID = {k: (v[2], v[3]) for k, v in GROUPS.items()}
 
 
 def remove_white(w, h, rows):
-    """从边界泛洪清除白色背景，保留角色内部的浅色区域。"""
-    def is_white(x, y):
-        r, g, b, a = rows[y][4 * x:4 * x + 4]
-        return a > 0 and min(r, g, b) >= 243
+    """清除白色背景，保留角色内部的浅色区域。
 
+    注意：生成图里经常是"一整块不透明白底方块"贴在透明画布中间，
+    白底并不与格子边缘相连。只从格子四边泛洪会漏掉这种白底
+    （兔/牛/猴/猪的 crawl 四帧都中招）。所以从**所有透明像素**
+    以及格子四边一起泛洪：凡是和透明区域连通的白像素都算背景。
+    角色内部的白色（牛脸/兔肚皮）被深色描边围住，不会被吃掉。
+    """
     seen = bytearray(w * h)
     stack = []
+    # 种子：整个透明画布 + 格子四边（防止整张图不透明时没有入口）
+    for y in range(h):
+        row = rows[y]
+        for x in range(w):
+            if row[4 * x + 3] == 0:
+                stack.append((x, y))
     for x in range(w):
         stack.append((x, 0))
         stack.append((x, h - 1))
@@ -66,9 +80,13 @@ def remove_white(w, h, rows):
         if x < 0 or y < 0 or x >= w or y >= h:
             continue
         k = y * w + x
-        if seen[k] or not is_white(x, y):
+        if seen[k]:
             continue
         seen[k] = 1
+        px = rows[y][4 * x:4 * x + 4]
+        # 透明像素本身继续往外扩；白底、黑底都算背景（小兔 leap/tend 是黑底生成的）
+        if px[3] != 0 and not (min(px[0], px[1], px[2]) >= 243 or max(px[0], px[1], px[2]) <= 40):
+            continue
         stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
     for y in range(h):
         row = rows[y]
@@ -90,10 +108,13 @@ def resize(w, h, rows, nw, nh):
     return out
 
 
-def process(gen_dir, name, sheet_key, idx, cat_path, out_path, width_ratio=1.0):
-    cols, rows_n = GRID[name]
+def process(gen_dir, name, sheet_key, idx, cat_path, out_path, width_ratio=1.0,
+            grid=None, cell_map=None):
+    cols, rows_n = grid or GRID[name]
     cw, ch = 1024 // cols, 1024 // rows_n
     w, h, im = read_png(os.path.join(gen_dir, sheet_key + '.png'))
+    if cell_map:
+        idx = cell_map[idx]
     fx, fy = idx % cols, idx // cols
     x0, y0 = fx * cw, fy * ch
     crop = [bytearray(im[y0 + y][4 * x0:4 * (x0 + cw)]) for y in range(ch)]
@@ -121,12 +142,36 @@ def main():
     ap.add_argument('--out', default=None, help='输出目录，默认 <root>/art/<skin>')
     ap.add_argument('--width-ratio', type=float, default=1.0,
                     help='按猫帧宽度归一的比例；无帽形象建议 0.7~0.75')
+    ap.add_argument('--groups', default=None,
+                    help='只重做指定动作组，逗号分隔（如 crawl,pet1）；默认全部')
+    ap.add_argument('--grid', default=None,
+                    help='覆盖某组的切格行列，如 jump=3x4（AI 有时不按约定排版）')
+    ap.add_argument('--cellmap', default=None,
+                    help='指定某组每帧对应的源格编号，如 jump=0,1,2,3,4,6,7（跳过空格）')
     args = ap.parse_args()
+
+    def parse_kv(s):
+        out = {}
+        for item in (s or '').split(','):
+            if not item.strip():
+                continue
+            k, v = item.split('=')
+            out[k.strip()] = v.strip()
+        return out
+    grids = {k: tuple(int(n) for n in v.lower().split('x'))
+             for k, v in parse_kv(args.grid).items()}
+    cellmaps = {}
+    if args.cellmap:
+        k, v = args.cellmap.split('=', 1)
+        cellmaps[k.strip()] = [int(n) for n in v.split(',')]
 
     gen_dir = os.path.abspath(args.gen)
     out_root = os.path.abspath(args.out) if args.out else os.path.join(args.root, 'art', args.skin)
 
+    only = set(g.strip() for g in args.groups.split(',')) if args.groups else None
     for name, (rel, count, cols, rows_n) in GROUPS.items():
+        if only is not None and name not in only:
+            continue
         src = os.path.join(args.root, rel)
         cats = sorted(f for f in os.listdir(src) if f.lower().endswith('.png'))
         if name == 'wall':
@@ -141,7 +186,8 @@ def main():
                 global_i = i + 6 if name == 'wall' and sheet_key == 'wall2' else i
                 out = os.path.join(out_dir, 'f%02d.png' % (global_i + 1))
                 r = process(gen_dir, name, sheet_key, j,
-                            os.path.join(src, cats[global_i]), out, args.width_ratio)
+                            os.path.join(src, cats[global_i]), out, args.width_ratio,
+                            grids.get(name), cellmaps.get(name))
                 print(name, global_i + 1, r)
 
 
